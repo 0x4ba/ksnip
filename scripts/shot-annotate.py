@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # GNOME Wayland: 交互选区截图 → 交给标注工具
-import os, subprocess, sys
+import os, shutil, subprocess, sys
 import gi
 gi.require_version("GLib", "2.0")
 from gi.repository import Gio, GLib
@@ -11,8 +11,9 @@ from gi.repository import Gio, GLib
 # swappy: 1.5.1 的文字工具是纯 canvas 实现，没有 IM context，只能输入 ASCII。
 _HERE = os.path.dirname(os.path.abspath(__file__))
 _CANDIDATES = [
-    [os.path.join(_HERE, "ksnip")],  # 本目录下的定制 ksnip 启动器（强制 xcb）
-    ["ksnip"],          # 其他 ksnip <image>
+    [os.path.join(_HERE, "ksnip")],                    # 与本脚本同目录的 ksnip
+    [os.path.expanduser("~/.local/bin/ksnip")],        # 本地安装的定制 ksnip
+    ["ksnip"],          # PATH 中的 ksnip <image>
     ["satty", "-f"],    # satty -f <image>
     ["swappy", "-f"],  # 无输入法支持，仅兜底
 ]

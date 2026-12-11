@@ -19,24 +19,19 @@ to:
 python3 ~/bin/shot-annotate.py
 ```
 
-## ksnip launcher for the customized build
+## ksnip platform
 
-This fork is usually started through a small launcher that forces XWayland:
-
-```sh
-#!/bin/sh
-exec env QT_QPA_PLATFORM=xcb QT_IM_MODULE=ibus /path/to/ksnip-custom "$@"
-```
-
-Two reasons for XWayland (`xcb`):
+The customized ksnip build defaults to the XWayland platform (`xcb`) when
+`QT_QPA_PLATFORM` is not set. This has two benefits:
 
 - the Qt5 Wayland platform plugin can abort during window teardown with the
   fixed annotation layout;
-- the Qt5 ibus input-context plugin is available there, so text annotations
+- the Qt5 ibus input-context plugin is available on xcb, so text annotations
   can use the system input method.
 
-Put the launcher in front of the system `ksnip` in `PATH` (for example
-`~/bin/ksnip`).
+Install the build as `~/.local/bin/ksnip` so it is found in `PATH`. Running
+with `QT_QPA_PLATFORM=wayland ksnip` is still possible but may hit the
+teardown abort.
 
 ## Annotation workflow
 
