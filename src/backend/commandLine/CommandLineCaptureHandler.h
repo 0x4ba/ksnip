@@ -53,6 +53,7 @@ private:
 	bool mIsWithSave;
 	bool mIsWithUpload;
 	CaptureDto mCurrentCapture;
+	QString mCurrentCapturePath;
 
 private slots:
 	void processCapture(const CaptureDto &capture);

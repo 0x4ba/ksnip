@@ -50,6 +50,10 @@ private:
 
     static QString getPathToScreenshot(const QVariantMap &results);
     static bool isTemporaryImage(const QString &path);
+    QString makePersistentPath() const;
+    QString findRecentlySavedScreenshot(const QString &tempPath) const;
+    void syncPointerPosition();
+    bool moveToPersistentLocation(const QString &sourcePath, const QString &targetPath) const;
     static bool isResponseValid(uint response, const QVariantMap &results);
     QDBusMessage getDBusMessage();
 

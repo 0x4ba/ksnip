@@ -19,6 +19,8 @@
 
 #include "CommandLineCaptureHandler.h"
 
+#include "src/common/provider/PathFromCaptureProvider.h"
+
 CommandLineCaptureHandler::CommandLineCaptureHandler(
 		const QSharedPointer<IImageGrabber> &imageGrabber,
 		const QSharedPointer<IUploadHandler> &uploadHandler,
@@ -47,16 +49,20 @@ void CommandLineCaptureHandler::captureAndProcessScreenshot(const CommandLineCap
 
 void CommandLineCaptureHandler::processCapture(const CaptureDto &capture)
 {
-	mCurrentCapture = capture;
+	// Keep the original object for the asynchronous upload path, but forward
+	// the capture without slicing it: CaptureFromFileDto carries the file path
+	// which would be lost when copying it into a plain CaptureDto.
+	mCurrentCapturePath = PathFromCaptureProvider().pathFrom(capture);
 
 	if (mIsWithSave) {
-		saveCapture(mCurrentCapture);
+		saveCapture(capture);
 	}
 
 	if (mIsWithUpload) {
+		mCurrentCapture = capture;
 		mUploadHandler->upload(capture.screenshot.toImage());
 	} else {
-		finished(mCurrentCapture);
+		finished(capture);
 	}
 }
 
@@ -90,5 +96,9 @@ void CommandLineCaptureHandler::uploadFinished(const UploadResult &result)
 		qInfo("Upload result: %s", qPrintable(result.content));
 	}
 
-	finished(mCurrentCapture);
+	if (mCurrentCapturePath.isEmpty()) {
+		finished(mCurrentCapture);
+	} else {
+		finished(CaptureFromFileDto(mCurrentCapture.screenshot, mCurrentCapturePath));
+	}
 }

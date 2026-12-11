@@ -154,6 +154,7 @@ private:
     void capture(CaptureModes captureMode, bool captureCursor, int delay);
     void quitWithoutConfirmation();
     void copyAndSaveBeforeClose();
+    bool copyImageToWaylandClipboard();
     void fitImageToView();
     void initGui();
 	void showDialog(const std::function<void ()>& showDialogMethod);

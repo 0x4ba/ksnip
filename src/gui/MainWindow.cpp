@@ -20,7 +20,9 @@
 
 #include "MainWindow.h"
 
+#include <QBuffer>
 #include <QProcess>
+#include <QStandardPaths>
 #include <QTimer>
 
 MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
@@ -152,13 +154,22 @@ void MainWindow::handleGuiStartup()
 
 void MainWindow::setPosition()
 {
-	auto position = mConfig->windowPosition();
-	auto desktopGeometry = QApplication::primaryScreen()->geometry();
+	auto screen = QGuiApplication::screenAt(QCursor::pos());
+	if (screen == nullptr) {
+		screen = QApplication::primaryScreen();
+	}
 
-	if(!desktopGeometry.contains(position)) {
-		auto screenCenter = desktopGeometry.center();
-		auto mainWindowSize = size();
-		position = QPoint(screenCenter.x() - mainWindowSize.width() / 2, screenCenter.y() - mainWindowSize.height() / 2);
+	if (screen == nullptr) {
+		return;
+	}
+
+	// Prefer the remembered position, but only when it is on the screen under
+	// the cursor; otherwise center on that screen.
+	const auto desktopGeometry = screen->availableGeometry();
+	auto position = mConfig->windowPosition();
+
+	if (!desktopGeometry.contains(position)) {
+		position = desktopGeometry.center() - rect().center();
 	}
 	move(position);
 }
@@ -196,6 +207,8 @@ void MainWindow::processCapture(const CaptureDto &capture)
 void MainWindow::processImage(const CaptureDto &capture)
 {
 	mCaptureHandler->load(capture);
+	setPosition();
+
 	if (!mActionProcessor->isActionInProgress()) { 	// The action processor handles the showing of the main window
 		showDefault();
 	}
@@ -307,14 +320,9 @@ void MainWindow::closeEvent(QCloseEvent* event)
 	}
 
 	// Window close (X button, Close Window action) saves and copies the image
-	// instead of asking to discard it.
+	// instead of asking to discard it or hiding to the tray.
 	event->ignore();
-
-	if (mTrayIcon->isVisible() && mConfig->closeToTray()) {
-		mVisibilityHandler->hide();
-	} else {
-		copyAndSaveBeforeClose();
-	}
+	copyAndSaveBeforeClose();
 }
 
 void MainWindow::keyPressEvent(QKeyEvent *event)
@@ -650,11 +658,55 @@ void MainWindow::copyAndSaveBeforeClose()
 		return;
 	}
 
-	mCaptureHandler->copy();
+	// Under XWayland the X11 clipboard is lost when the owning process exits.
+	// Use wl-copy (which forks and keeps serving) so the image survives the
+	// window close; fall back to the regular clipboard when unavailable.
+	const auto wlCopyResult = copyImageToWaylandClipboard();
+	if (!wlCopyResult) {
+		mCaptureHandler->copy();
+	}
+
 	if (!mCaptureHandler->isSaved()) {
 		mCaptureHandler->save();
 	}
 	quitWithoutConfirmation();
+}
+
+bool MainWindow::copyImageToWaylandClipboard()
+{
+	if (qEnvironmentVariableIsEmpty("WAYLAND_DISPLAY")) {
+		return false;
+	}
+
+	const auto wlCopy = QStandardPaths::findExecutable(QLatin1String("wl-copy"));
+	if (wlCopy.isEmpty()) {
+		return false;
+	}
+
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return false;
+	}
+
+	QByteArray data;
+	QBuffer buffer(&data);
+	buffer.open(QIODevice::WriteOnly);
+	if (!image.save(&buffer, "PNG")) {
+		return false;
+	}
+
+	QProcess process;
+	process.start(wlCopy, { QStringLiteral("--type"), QStringLiteral("image/png") });
+	if (!process.waitForStarted(1000)) {
+		return false;
+	}
+	process.write(data);
+	process.closeWriteChannel();
+	if (!process.waitForFinished(2000)) {
+		return false;
+	}
+
+	return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
 }
 
 void MainWindow::quitWithoutConfirmation()
