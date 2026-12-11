@@ -30,6 +30,14 @@ int main(int argc, char** argv)
 {
 	qInstallMessageHandler(LogOutputHandler::handleOutput);
 
+	// Use XWayland by default: the Qt5 Wayland platform plugin can abort during
+	// teardown with the custom annotation layout. xcb also keeps the Qt5 ibus
+	// input context plugin available for text annotations. Can still be
+	// overridden by setting QT_QPA_PLATFORM explicitly.
+	if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM")) {
+		qputenv("QT_QPA_PLATFORM", QByteArrayLiteral("xcb"));
+	}
+
 	QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
 
     QApplication app(argc, argv);
