@@ -1,14 +1,11 @@
 # Screenshot annotate helper
 
-`shot-annotate.py` asks the XDG desktop portal for an interactive screenshot
-and opens the file GNOME saved in the first available annotator:
+`shot-annotate.sh` starts an interactive area screenshot with ksnip. On
+Wayland ksnip takes the screenshot through the XDG desktop portal itself, so
+no external screenshot tool, Python or D-Bus client is required.
 
-1. `ksnip` (preferred)
-2. `satty -f`
-3. `swappy -f`
-
-No temporary copy is made: the image that GNOME stores in
-`~/Pictures/Screenshots` is opened directly.
+No temporary copy is made: ksnip opens the image that GNOME stores in
+`~/Pictures/Screenshots` directly.
 
 ## Usage with GNOME
 
@@ -16,8 +13,11 @@ Install the script and bind a custom keyboard shortcut (for example `Print`)
 to:
 
 ```sh
-python3 ~/bin/shot-annotate.py
+~/bin/shot-annotate
 ```
+
+The script uses `~/.local/bin/ksnip` when present and falls back to `ksnip`
+from `PATH`.
 
 ## ksnip platform
 
