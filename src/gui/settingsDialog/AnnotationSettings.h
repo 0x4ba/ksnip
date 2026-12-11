@@ -46,7 +46,6 @@ private:
     QCheckBox *mSwitchToSelectToolAfterDrawingItemCheckBox;
     QCheckBox *mNumberToolSeedChangeUpdatesAllItemsCheckBox;
     QCheckBox *mSelectItemAfterDrawingCheckBox;
-    QCheckBox *mIsControlsWidgetVisibleCheckBox;
     QLabel *mSmoothFactorLabel;
     QLabel *mCanvasColorLabel;
     NumericComboBox *mSmoothFactorCombobox;

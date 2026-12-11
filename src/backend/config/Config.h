@@ -22,6 +22,7 @@
 #define KSNIP_CONFIG_H
 
 #include <QPoint>
+#include <QSize>
 #include <QPen>
 #include <QFont>
 #include <QKeySequence>
@@ -79,6 +80,9 @@ public:
 
 	QPoint windowPosition() const override;
 	void setWindowPosition(const QPoint &position) override;
+
+	QSize windowSize() const override;
+	void setWindowSize(const QSize &size) override;
 
 	CaptureModes captureMode() const override;
 	void setCaptureMode(CaptureModes mode) override;

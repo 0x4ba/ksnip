@@ -104,6 +104,11 @@ QString ConfigOptions::positionString()
 	return mainWindowSectionString() + QLatin1String("Position");
 }
 
+QString ConfigOptions::sizeString()
+{
+	return mainWindowSectionString() + QLatin1String("Size");
+}
+
 QString ConfigOptions::captureModeString()
 {
 	return imageGrabberSectionString() + QLatin1String("CaptureMode");

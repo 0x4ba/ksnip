@@ -21,6 +21,8 @@
 #define KSNIP_ICONFIG_H
 
 #include <QObject>
+#include <QPoint>
+#include <QSize>
 
 #include "src/common/enum/TrayIconDefaultActionMode.h"
 #include "src/common/enum/UploaderType.h"
@@ -74,6 +76,9 @@ public:
 
 	virtual QPoint windowPosition() const = 0;
 	virtual void setWindowPosition(const QPoint &position) = 0;
+
+	virtual QSize windowSize() const = 0;
+	virtual void setWindowSize(const QSize &size) = 0;
 
 	virtual CaptureModes captureMode() const = 0;
 	virtual void setCaptureMode(CaptureModes mode) = 0;

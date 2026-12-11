@@ -74,6 +74,21 @@ void KImageAnnotatorAdapter::showScaler()
 	mKImageAnnotator->showScaler();
 }
 
+void KImageAnnotatorAdapter::fitImageToView()
+{
+	mKImageAnnotator->fitImageToView();
+}
+
+QWidget *KImageAnnotatorAdapter::takeZoomWidget()
+{
+	return mKImageAnnotator->takeZoomWidget();
+}
+
+QWidget *KImageAnnotatorAdapter::takeImageEffectsWidget()
+{
+	return mKImageAnnotator->takeImageEffectsWidget();
+}
+
 void KImageAnnotatorAdapter::setSettingsCollapsed(bool isCollapsed)
 {
 	mKImageAnnotator->setSettingsCollapsed(isCollapsed);

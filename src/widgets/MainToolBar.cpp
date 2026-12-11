@@ -111,7 +111,7 @@ MainToolBar::MainToolBar(
     setWindowTitle(tr("Tools"));
     setFloatable(false);
     setMovable(false);
-    setAllowedAreas(Qt::BottomToolBarArea);
+    setAllowedAreas(Qt::TopToolBarArea);
     addWidget(mCaptureModePicker);
     addSeparator();
     addWidget(mSaveButton);
@@ -123,7 +123,6 @@ MainToolBar::MainToolBar(
     addSeparator();
     addWidget(mDelayLabel);
     addWidget(mDelayPicker);
-    setFixedSize(sizeHint());
 }
 
 MainToolBar::~MainToolBar()

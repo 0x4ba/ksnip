@@ -25,7 +25,6 @@ AnnotationSettings::AnnotationSettings(const QSharedPointer<IConfig> &config, co
 	mSwitchToSelectToolAfterDrawingItemCheckBox(new QCheckBox(this)),
 	mNumberToolSeedChangeUpdatesAllItemsCheckBox(new QCheckBox(this)),
 	mSelectItemAfterDrawingCheckBox(new QCheckBox(this)),
-	mIsControlsWidgetVisibleCheckBox(new QCheckBox(this)),
 	mSmoothFactorLabel(new QLabel(this)),
 	mCanvasColorLabel(new QLabel(this)),
 	mSmoothFactorCombobox(new NumericComboBox(1, 1, 15)),
@@ -51,7 +50,6 @@ void AnnotationSettings::saveSettings()
     mConfig->setSwitchToSelectToolAfterDrawingItem(mSwitchToSelectToolAfterDrawingItemCheckBox->isChecked());
 	mConfig->setNumberToolSeedChangeUpdatesAllItems(mNumberToolSeedChangeUpdatesAllItemsCheckBox->isChecked());
 	mConfig->setSelectItemAfterDrawing(mSelectItemAfterDrawingCheckBox->isChecked());
-	mConfig->setIsControlsWidgetVisible(mIsControlsWidgetVisibleCheckBox->isChecked());
 	mConfig->setCanvasColor(mCanvasColorButton->color());
 }
 
@@ -72,10 +70,6 @@ void AnnotationSettings::initGui()
     mNumberToolSeedChangeUpdatesAllItemsCheckBox->setToolTip(tr("Disabling this option causes changes of the number tool\n"
 																"seed to affect only new items but not existing items.\n"
 																"Disabling this option allows having duplicate numbers."));
-
-	mIsControlsWidgetVisibleCheckBox->setText(tr("Show Controls Widget"));
-	mIsControlsWidgetVisibleCheckBox->setToolTip(tr("The Controls Widget contains the Undo/Redo,\n"
-											     "Crop, Scale, Rotate and Modify Canvas buttons."));
 
 	mSmoothPathCheckbox->setText(tr("Smooth Painter Paths"));
     mSmoothPathCheckbox->setToolTip(tr("When enabled smooths out pen and\n"
@@ -101,13 +95,12 @@ void AnnotationSettings::initGui()
     mLayout->addWidget(mSwitchToSelectToolAfterDrawingItemCheckBox, 1, 0, 1, 6);
     mLayout->addWidget(mSelectItemAfterDrawingCheckBox, 2, 1, 1, 5);
     mLayout->addWidget(mNumberToolSeedChangeUpdatesAllItemsCheckBox, 3, 0, 1, 6);
-    mLayout->addWidget(mIsControlsWidgetVisibleCheckBox, 4, 0, 1, 6);
-    mLayout->addWidget(mSmoothPathCheckbox, 5, 0, 1, 6);
-    mLayout->addWidget(mSmoothFactorLabel, 6, 1, 1, 3);
-    mLayout->addWidget(mSmoothFactorCombobox, 7, 3, 1,3, Qt::AlignLeft);
-    mLayout->setRowMinimumHeight(7, 15);
-    mLayout->addWidget(mCanvasColorLabel, 8, 0, 1, 2);
-    mLayout->addWidget(mCanvasColorButton, 8, 3, 1,3, Qt::AlignLeft);
+    mLayout->addWidget(mSmoothPathCheckbox, 4, 0, 1, 6);
+    mLayout->addWidget(mSmoothFactorLabel, 5, 1, 1, 3);
+    mLayout->addWidget(mSmoothFactorCombobox, 6, 3, 1,3, Qt::AlignLeft);
+    mLayout->setRowMinimumHeight(6, 15);
+    mLayout->addWidget(mCanvasColorLabel, 7, 0, 1, 2);
+    mLayout->addWidget(mCanvasColorButton, 7, 3, 1,3, Qt::AlignLeft);
 
     setTitle(tr("Annotator Settings"));
     setLayout(mLayout);
@@ -121,7 +114,6 @@ void AnnotationSettings::loadConfig()
     mSwitchToSelectToolAfterDrawingItemCheckBox->setChecked(mConfig->switchToSelectToolAfterDrawingItem());
     mNumberToolSeedChangeUpdatesAllItemsCheckBox->setChecked(mConfig->numberToolSeedChangeUpdatesAllItems());
 	mSelectItemAfterDrawingCheckBox->setChecked(mConfig->selectItemAfterDrawing());
-	mIsControlsWidgetVisibleCheckBox->setChecked(mConfig->isControlsWidgetVisible());
     mCanvasColorButton->setColor(mConfig->canvasColor());
 	smoothPathCheckBoxClicked(mConfig->smoothPathEnabled());
 	switchToSelectToolAfterDrawingItemCheckBoxClicked(mConfig->switchToSelectToolAfterDrawingItem());

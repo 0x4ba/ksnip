@@ -43,6 +43,9 @@ public:
 	void showCanvasModifier() override;
 	void showRotator() override;
 	void showCutter() override;
+	void fitImageToView() override;
+	QWidget *takeZoomWidget() override;
+	QWidget *takeImageEffectsWidget() override;
 	void setSettingsCollapsed(bool isCollapsed) override;
 	void hide() override;
 	void close() override;

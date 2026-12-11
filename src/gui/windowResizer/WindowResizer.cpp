@@ -36,8 +36,7 @@ void WindowResizer::resize()
 		return;
 	}
 
-	auto enforceAutoResize = mConfig->autoResizeToContent() || !mPerformedAutoResize;
-	if (enforceAutoResize) {
+	if (mConfig->autoResizeToContent()) {
 		QTimer::singleShot(mConfig->resizeToContentDelay(), this, &WindowResizer::resizeWindow);
 	}
 }

@@ -38,6 +38,7 @@ public:
 	static QString captureOnStartupString();
 	static QString freezeImageWhileSnippingEnabledString();
 	static QString positionString();
+	static QString sizeString();
 	static QString autoHideDocksString();
 	static QString autoResizeToContentString();
 	static QString resizeToContentDelayString();

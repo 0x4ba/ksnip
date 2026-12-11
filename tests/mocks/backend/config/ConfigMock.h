@@ -65,6 +65,9 @@ public:
 	MOCK_METHOD(QPoint, windowPosition, (), (const, override));
 	MOCK_METHOD(void, setWindowPosition, (const QPoint &position), (override));
 
+	MOCK_METHOD(QSize, windowSize, (), (const, override));
+	MOCK_METHOD(void, setWindowSize, (const QSize &size), (override));
+
 	MOCK_METHOD(CaptureModes, captureMode, (), (const, override));
 	MOCK_METHOD(void, setCaptureMode, (CaptureModes mode), (override));
 

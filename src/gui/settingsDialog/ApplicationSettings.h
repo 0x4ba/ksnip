@@ -47,19 +47,12 @@ private:
 	QCheckBox *mAutoCopyToClipboardNewCapturesCheckbox;
 	QCheckBox *mRememberPositionCheckbox;
 	QCheckBox *mCaptureOnStartupCheckbox;
-	QCheckBox *mUseTabsCheckbox;
-	QCheckBox *mAutoHideTabsCheckbox;
-	QCheckBox *mUseSingleInstanceCheckBox;
-	QCheckBox *mAutoHideDocksCheckBox;
-	QCheckBox *mAutoResizeToContentCheckBox;
 	QCheckBox *mEnableDebugging;
 	QLabel *mApplicationStyleLabel;
-	QLabel *mResizeToContentDelayLabel;
     QLabel *mTempDirectoryLabel;
     QLineEdit *mTempDirectoryLineEdit;
     QPushButton *mBrowseButton;
 	QComboBox *mApplicationStyleCombobox;
-	CustomSpinBox *mResizeToContentDelaySpinBox;
 	QGridLayout *mLayout;
 	QSharedPointer<IConfig> mConfig;
     QSharedPointer<IFileDialogService> mFileDialogService;
@@ -68,7 +61,6 @@ private:
 	void loadConfig();
 
 private slots:
-	void useTabsChanged();
     void chooseTempDirectory();
 };
 

@@ -41,6 +41,9 @@ public:
 	virtual void showCanvasModifier() = 0;
 	virtual void showRotator() = 0;
 	virtual void showCutter() = 0;
+	virtual void fitImageToView() = 0;
+	virtual QWidget *takeZoomWidget() = 0;
+	virtual QWidget *takeImageEffectsWidget() = 0;
 	virtual void setSettingsCollapsed(bool isCollapsed) = 0;
 	virtual void hide() = 0;
 	virtual void close() = 0;

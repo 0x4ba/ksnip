@@ -86,7 +86,9 @@ signals:
 
 protected:
     void moveEvent(QMoveEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
     void closeEvent(QCloseEvent *event) override;
+	void keyPressEvent(QKeyEvent *event) override;
 	void changeEvent(QEvent *event) override;
     QMenu *createPopupMenu() override;
     QSize sizeHint() const override;
@@ -110,7 +112,6 @@ private:
 	QAction *mCopyPathAction;
 	QAction *mRenameAction;
 	QAction *mOpenDirectoryAction;
-	QAction *mToggleDocksAction;
 	QAction *mSettingsAction;
 	QAction *mAboutAction;
 	QAction *mOpenImageAction;
@@ -126,6 +127,8 @@ private:
 	QAction *mOcrAction;
 	QAction *mCutAction;
 	MainToolBar *mToolBar;
+	QWidget *mZoomWidget;
+	QWidget *mImageEffectsWidget;
 	QLayout *mMainLayout;
 	ActionsMenu *mActionsMenu;
 	RecentImagesMenu *mRecentImagesMenu;
@@ -149,6 +152,9 @@ private:
     void loadSettings();
     void triggerCapture(CaptureModes captureMode);
     void capture(CaptureModes captureMode, bool captureCursor, int delay);
+    void quitWithoutConfirmation();
+    void copyAndSaveBeforeClose();
+    void fitImageToView();
     void initGui();
 	void showDialog(const std::function<void ()>& showDialogMethod);
 
@@ -184,7 +190,6 @@ private slots:
 	void captureCanceled();
 	void showPinWindow();
 	void hideMainWindowIfRequired();
-	void toggleDocks();
 	void actionTriggered(const Action &action);
 	void showAfterAction(bool minimized);
 	void showOcrWindow();

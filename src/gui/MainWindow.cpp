@@ -20,6 +20,9 @@
 
 #include "MainWindow.h"
 
+#include <QProcess>
+#include <QTimer>
+
 MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	QMainWindow(),
 	mDependencyInjector(dependencyInjector),
@@ -29,6 +32,8 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mTrayIcon(new TrayIcon(mConfig, mDependencyInjector->get<IIconLoader>(), this)),
 	mNotificationService(NotificationServiceFactory::create(mTrayIcon, mDependencyInjector->get<IPlatformChecker>(), mConfig)),
 	mToolBar(nullptr),
+	mZoomWidget(nullptr),
+	mImageEffectsWidget(nullptr),
 	mImageAnnotator(new KImageAnnotatorAdapter),
 	mSaveAsAction(new QAction(this)),
 	mSaveAllAction(new QAction(this)),
@@ -40,7 +45,6 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mCopyPathAction(new QAction(this)),
 	mRenameAction(new QAction(this)),
 	mOpenDirectoryAction(new QAction(this)),
-	mToggleDocksAction(new QAction(this)),
 	mSettingsAction(new QAction(this)),
 	mAboutAction(new QAction(this)),
 	mOpenImageAction(new QAction(this)),
@@ -76,6 +80,13 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mDelayHandler(mDependencyInjector->get<IDelayHandler>())
 {
 	initGui();
+
+	auto windowSize = mConfig->windowSize();
+	if (windowSize.isEmpty()) {
+		windowSize = QSize(1000, 800);
+	}
+	const auto availableSize = QApplication::primaryScreen()->availableGeometry().size();
+	resize(windowSize.boundedTo(availableSize));
 
 	setPosition();
 
@@ -113,7 +124,6 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 
 	handleGuiStartup();
 	setupImageAnnotator();
-	resize(minimumSize());
 	loadSettings();
 }
 
@@ -192,6 +202,7 @@ void MainWindow::processImage(const CaptureDto &capture)
 	captureChanged();
 	setEnablements(true);
 	emit imageLoaded();
+	QTimer::singleShot(0, this, &MainWindow::fitImageToView);
 }
 
 DragContent MainWindow::dragContent() const
@@ -251,10 +262,8 @@ void MainWindow::showDefault()
 
 QMenu* MainWindow::createPopupMenu()
 {
-	// Filtering out the option to hide main toolbar which should no be allowed.
-	auto filteredMenu = QMainWindow::createPopupMenu();
-	filteredMenu->removeAction(mToolBar->toggleViewAction());
-	return filteredMenu;
+	// The layout is fixed, don't offer any toolbar or dock customization.
+	return nullptr;
 }
 
 QSize MainWindow::sizeHint() const
@@ -273,17 +282,49 @@ void MainWindow::moveEvent(QMoveEvent* event)
 	QWidget::moveEvent(event);
 }
 
+void MainWindow::resizeEvent(QResizeEvent *event)
+{
+	QMainWindow::resizeEvent(event);
+
+	if (!isMaximized() && !isMinimized()) {
+		mConfig->setWindowSize(size());
+	}
+}
+
+void MainWindow::fitImageToView()
+{
+	if (mImageAnnotator->isVisible() && !mCaptureHandler->image().isNull()) {
+		mImageAnnotator->fitImageToView();
+	}
+}
+
 void MainWindow::closeEvent(QCloseEvent* event)
 {
-	if (!mSessionManagerRequestedQuit) {
-		event->ignore();
+	if (mSessionManagerRequestedQuit) {
+		event->accept();
+		quitWithoutConfirmation();
+		return;
 	}
+
+	// Window close (X button, Close Window action) saves and copies the image
+	// instead of asking to discard it.
+	event->ignore();
 
 	if (mTrayIcon->isVisible() && mConfig->closeToTray()) {
 		mVisibilityHandler->hide();
 	} else {
-		quit();
+		copyAndSaveBeforeClose();
 	}
+}
+
+void MainWindow::keyPressEvent(QKeyEvent *event)
+{
+	if (event->key() == Qt::Key_Escape && event->modifiers() == Qt::NoModifier) {
+		copyAndSaveBeforeClose();
+		return;
+	}
+
+	QMainWindow::keyPressEvent(event);
 }
 
 void MainWindow::changeEvent(QEvent *event)
@@ -339,16 +380,19 @@ void MainWindow::setEnablements(bool enabled)
 	mCutAction->setEnabled(enabled);
 	mActionProcessor->setPostProcessingEnabled(enabled);
 	mOcrAction->setEnabled(mPluginManager->isAvailable(PluginType::Ocr) && enabled);
+
+	if (mZoomWidget != nullptr) {
+		mZoomWidget->setEnabled(enabled);
+	}
+	if (mImageEffectsWidget != nullptr) {
+		mImageEffectsWidget->setEnabled(enabled);
+	}
 }
 
 void MainWindow::loadSettings()
 {
 	mToolBar->selectCaptureMode(mConfig->captureMode());
 	mToolBar->setCaptureDelay(mConfig->captureDelay() / 1000);
-
-	if(mConfig->autoHideDocks()) {
-		toggleDocks();
-	}
 }
 
 void MainWindow::triggerCapture(CaptureModes captureMode)
@@ -379,19 +423,6 @@ void MainWindow::hideMainWindowIfRequired()
 	}
 }
 
-void MainWindow::toggleDocks()
-{
-	auto newIsCollapsedState = !mToolBar->isCollapsed();
-
-	mToolBar->setCollapsed(newIsCollapsedState);
-	mImageAnnotator->setSettingsCollapsed(newIsCollapsedState);
-
-	auto collapsedToggleText = newIsCollapsedState ? tr("Show Docks") : tr("Hide Docks");
-	mToggleDocksAction->setText(collapsedToggleText);
-
-	mWindowResizer->resize();
-}
-
 void MainWindow::initGui()
 {
 	auto iconLoader = mDependencyInjector->get<IIconLoader>();
@@ -410,6 +441,16 @@ void MainWindow::initGui()
 	connect(mToolBar, &MainToolBar::copyActionTriggered, this, &MainWindow::copyCaptureToClipboard);
 	connect(mToolBar, &MainToolBar::captureDelayChanged, this, &MainWindow::captureDelayChanged);
 	connect(mToolBar, &MainToolBar::cropActionTriggered, mImageAnnotator, &IImageAnnotator::showCropper);
+
+	mZoomWidget = mImageAnnotator->takeZoomWidget();
+	mImageEffectsWidget = mImageAnnotator->takeImageEffectsWidget();
+	if (mZoomWidget != nullptr) {
+		mToolBar->addSeparator();
+		mToolBar->addWidget(mZoomWidget);
+	}
+	if (mImageEffectsWidget != nullptr) {
+		mToolBar->addWidget(mImageEffectsWidget);
+	}
 
 	mSaveAsAction->setText(tr("Save As..."));
 	mSaveAsAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_S);
@@ -476,10 +517,6 @@ void MainWindow::initGui()
 	mOpenDirectoryAction->setText(tr("Open Directory"));
 	connect(mOpenDirectoryAction, &QAction::triggered, mCaptureHandler, &ICaptureHandler::openDirectory);
 
-	mToggleDocksAction->setText(tr("Hide Docks"));
-	mToggleDocksAction->setShortcut(Qt::Key_Tab);
-	connect(mToggleDocksAction, &QAction::triggered, this, &MainWindow::toggleDocks);
-
 	mSettingsAction->setText(tr("Settings"));
 	mSettingsAction->setIcon(QIcon::fromTheme(QLatin1String("emblem-system")));
 	mSettingsAction->setShortcut(Qt::ALT | Qt::Key_F7);
@@ -544,7 +581,6 @@ void MainWindow::initGui()
 	menu->addMenu(mRecentImagesMenu);
 	menu->addAction(mToolBar->saveAction());
 	menu->addAction(mSaveAsAction);
-	menu->addAction(mSaveAllAction);
 	menu->addAction(mUploadAction);
 	menu->addSeparator();
 	menu->addAction(mPrintAction);
@@ -572,7 +608,6 @@ void MainWindow::initGui()
 	menu->addAction(mRemoveImageAction);
 	menu = menuBar()->addMenu(tr("&View"));
 	menu->addAction(mOpenDirectoryAction);
-	menu->addAction(mToggleDocksAction);
 	menu->addAction(mModifyCanvasAction);
 	menu = menuBar()->addMenu(tr("&Options"));
 	menu->addAction(mPinAction);
@@ -581,7 +616,11 @@ void MainWindow::initGui()
 	menu = menuBar()->addMenu(tr("&Help"));
 	menu->addAction(mAboutAction);
 
-	addToolBar(mToolBar);
+	addToolBar(Qt::TopToolBarArea, mToolBar);
+	mToolBar->setAllowedAreas(Qt::TopToolBarArea);
+	mToolBar->setMovable(false);
+	mToolBar->setFloatable(false);
+	mToolBar->toggleViewAction()->setEnabled(false);
 
 	if(mConfig->useTrayIcon()) {
 		connect(mTrayIcon, &TrayIcon::showEditorTriggered, [this](){ mVisibilityHandler->enforceVisible(); });
@@ -602,6 +641,26 @@ void MainWindow::initGui()
 void MainWindow::copyCaptureToClipboard()
 {
 	mCaptureHandler->copy();
+}
+
+void MainWindow::copyAndSaveBeforeClose()
+{
+	if (mCaptureHandler->image().isNull()) {
+		quitWithoutConfirmation();
+		return;
+	}
+
+	mCaptureHandler->copy();
+	if (!mCaptureHandler->isSaved()) {
+		mCaptureHandler->save();
+	}
+	quitWithoutConfirmation();
+}
+
+void MainWindow::quitWithoutConfirmation()
+{
+	mTrayIcon->hide();
+	QCoreApplication::exit(0);
 }
 
 void MainWindow::upload()
@@ -746,6 +805,13 @@ void MainWindow::saveAllClicked()
 
 void MainWindow::loadImageFromFile(const QString &path)
 {
+	if (mImageAnnotator->isVisible() && !mCaptureHandler->image().isNull()) {
+		// Every image gets its own window; when this window already shows an
+		// image, hand the new one over to a new ksnip instance.
+		QProcess::startDetached(QCoreApplication::applicationFilePath(), { path });
+		return;
+	}
+
 	LoadImageFromFileOperation operation(
 			path,
 			this,

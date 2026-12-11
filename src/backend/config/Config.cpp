@@ -82,28 +82,24 @@ void Config::setAutoSaveNewCaptures(bool  enabled)
 
 bool Config::autoHideDocks() const
 {
-	return loadValue(ConfigOptions::autoHideDocksString(), false).toBool();
+	// The layout is fixed in this build, docks can not be hidden.
+	return false;
 }
 
 void Config::setAutoHideDocks(bool enabled)
 {
-	if (autoHideDocks() == enabled) {
-		return;
-	}
-	saveValue(ConfigOptions::autoHideDocksString(), enabled);
+	Q_UNUSED(enabled)
 }
 
 bool Config::autoResizeToContent() const
 {
-	return loadValue(ConfigOptions::autoResizeToContentString(), true).toBool();
+	// Window keeps its last size, the image is scaled to fit it instead.
+	return false;
 }
 
 void Config::setAutoResizeToContent(bool enabled)
 {
-	if (autoResizeToContent() == enabled) {
-		return;
-	}
-	saveValue(ConfigOptions::autoResizeToContentString(), enabled);
+	Q_UNUSED(enabled)
 }
 
 int Config::resizeToContentDelay() const
@@ -134,30 +130,23 @@ void Config::setOverwriteFile(bool enabled)
 
 bool Config::useTabs() const
 {
-	return loadValue(ConfigOptions::useTabsString(), true).toBool();
+	// Tabs are removed in this build, every image is shown in its own window.
+	return false;
 }
 
 void Config::setUseTabs(bool enabled)
 {
-	if (useTabs() == enabled) {
-		return;
-	}
-	saveValue(ConfigOptions::useTabsString(), enabled);
-	emit annotatorConfigChanged();
+	Q_UNUSED(enabled)
 }
 
 bool Config::autoHideTabs() const
 {
-	return loadValue(ConfigOptions::autoHideTabsString(), false).toBool();
+	return false;
 }
 
 void Config::setAutoHideTabs(bool enabled)
 {
-	if (autoHideTabs() == enabled) {
-		return;
-	}
-	saveValue(ConfigOptions::autoHideTabsString(), enabled);
-	emit annotatorConfigChanged();
+	Q_UNUSED(enabled)
 }
 
 bool Config::captureOnStartup() const
@@ -191,6 +180,19 @@ void Config::setWindowPosition(const QPoint& position)
 		return;
 	}
 	saveValue(ConfigOptions::positionString(), position);
+}
+
+QSize Config::windowSize() const
+{
+	return loadValue(ConfigOptions::sizeString(), QSize()).toSize();
+}
+
+void Config::setWindowSize(const QSize &size)
+{
+	if (size.isEmpty() || windowSize() == size) {
+		return;
+	}
+	saveValue(ConfigOptions::sizeString(), size);
 }
 
 CaptureModes Config::captureMode() const
@@ -400,15 +402,14 @@ void Config::setRememberLastSaveDirectory(bool enabled)
 
 bool Config::useSingleInstance() const
 {
-	return loadValue(ConfigOptions::useSingleInstanceString(), true).toBool();
+	// Every image gets its own window, so ksnip must never merge into an
+	// already running instance.
+	return false;
 }
 
 void Config::setUseSingleInstance(bool enabled)
 {
-	if (useSingleInstance() == enabled) {
-		return;
-	}
-	saveValue(ConfigOptions::useSingleInstanceString(), enabled);
+	Q_UNUSED(enabled)
 }
 
 bool Config::hideMainWindowDuringScreenshot() const

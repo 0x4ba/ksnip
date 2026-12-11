@@ -38,6 +38,9 @@ public:
 	MOCK_METHOD(void, showCanvasModifier, (), (override));
 	MOCK_METHOD(void, showRotator, (), (override));
 	MOCK_METHOD(void, showCutter, (), (override));
+	MOCK_METHOD(void, fitImageToView, (), (override));
+	MOCK_METHOD(QWidget *, takeZoomWidget, (), (override));
+	MOCK_METHOD(QWidget *, takeImageEffectsWidget, (), (override));
 	MOCK_METHOD(void, setSettingsCollapsed, (bool isCollapsed), (override));
 	MOCK_METHOD(void, hide, (), (override));
 	MOCK_METHOD(void, close, (), (override));
